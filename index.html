@@ -7,7 +7,10 @@
 body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
 main{box-sizing:border-box;max-width:880px;margin:auto;padding-block:40px;padding-left:16px;padding-right:16px}
 h1{font-size:20px;text-align:center}
-input{font-family:inherit;width:100%;box-sizing:border-box;padding:24px 12px;border:1px dashed var(--acc);border-radius:6px}
+.drop{position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:28px 16px;text-align:center}
+.drop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.drop rect{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:4 4}
+#pick{font-weight:500;background:var(--acc);color:#121212;border:0;border-radius:999px;height:32px;padding:0 18px;font-size:14px;line-height:1}
 .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:16px 0}
 output{font:500 20px Inter,system-ui,sans-serif;color:var(--acc)}
 td:nth-child(9){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}td.x button{padding:2px 8px;line-height:1.2}.lg{display:flex;align-items:center;gap:16px;font-size:13px;margin:8px 0}.lg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}h2{font-size:16px;margin-top:32px}.h{overflow-x:auto}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis}button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
@@ -26,7 +29,7 @@ p{color:var(--mut);font-size:13px}
 </style>
 <main>
 <h1>Stereo &amp; Mid-Side Audio Analyzer</h1>
-<input type="file" id="f" accept="audio/*">
+<div class="drop"><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="6" style="width:calc(100% - 1px);height:calc(100% - 1px)"/></svg><span>Drag a file to analyze or</span><button id="pick" type="button">Choose file</button><input type="file" id="f" accept="audio/*" hidden></div>
 <div class="r"><span>Entire track LUFS-I</span><output id="t">–</output></div>
 <div class="r"><span>Mid LUFS-I</span><output id="m">–</output></div>
 <div class="r"><span>Side LUFS-I</span><output id="s">–</output></div>
@@ -199,6 +202,7 @@ addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();
  const f=e.dataTransfer.files;if(!f||!f.length)return;
  try{$('f').files=f}catch(x){return}
  $('f').dispatchEvent(new Event('change',{bubbles:true}))});
+$('pick').addEventListener('click',()=>$('f').click());
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
  stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;chart();$('st').textContent='Measuring…';
