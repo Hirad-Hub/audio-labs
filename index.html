@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Stereo & Mid-Side Audio Analyzer</title>
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width=%2248%22 height=%2248%22 viewBox=%220 0 48 48%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2210.768%22 fill=%22%236FBE7B%22 fill-opacity=%220.933333%22/%3E%3Crect x=%2211%22 y=%2217.9854%22 width=%226%22 height=%2218.0301%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2221%22 y=%227.77344%22 width=%226%22 height=%2232.4541%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2231%22 y=%2211.1816%22 width=%226%22 height=%2219.6201%22 rx=%223%22 fill=%22white%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
 /* one centered column: file input, two readings */
@@ -27,10 +27,13 @@ td:nth-child(9){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}t
 .tm:empty{display:none}.tm{position:absolute;right:8px;top:4px;background:var(--bg);border-radius:4px;padding:1px 6px;font-size:11px;color:var(--mut);pointer-events:none;font-variant-numeric:tabular-nums}
 #df{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px}#df[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#121212}
 p{color:var(--mut);font-size:13px}
+#st{color:#fff;font-size:16px;margin:16px 0 0}
+tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 </style>
 <main>
 <h1>Stereo &amp; Mid-Side Audio Analyzer</h1>
 <div class="drop"><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="6" style="width:calc(100% - 1px);height:calc(100% - 1px)"/></svg><span>Drag a file to analyze or</span><button id="pick" type="button">Choose file</button><input type="file" id="f" accept="audio/*" hidden></div>
+<p id="st" role="status">Choose a stereo file. It stays on your device.</p>
 <div class="r"><span>Entire track LUFS-I</span><output id="t">–</output></div>
 <div class="r"><span>Mid LUFS-I</span><output id="m">–</output></div>
 <div class="r"><span>Side LUFS-I</span><output id="s">–</output></div>
@@ -39,7 +42,6 @@ p{color:var(--mut);font-size:13px}
 <div class="r"><span>Crest factor</span><output id="cf">–</output></div>
 <div class="r"><span>LRA</span><output id="lra">–</output></div>
 <div class="r"><span>DC offset</span><output id="dc">–</output></div>
-<p id="st" role="status">Choose a stereo file. It stays on your device.</p>
 <p>Mid = (L+R)/2, Side = (L−R)/2, each measured as one channel (ITU-R BS.1770 gating).<br>Width = Side energy / (Mid + Side energy): 0% is mono, 100% is Side only.<br>Crest factor = sample peak over RMS. LRA follows EBU Tech 3342. DC offset is the average sample value of the more offset channel, in dBFS.</p>
 <h2>Stereo width over time</h2>
 <div class="cw wv"><canvas id="wv1" role="img" aria-label="Song waveform" style="width:100%;height:90px;display:block;touch-action:pan-y"></canvas><button class="pb" type="button" aria-label="Play" disabled></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
@@ -193,7 +195,13 @@ function draw(){const t=$('ht');t.textContent='';
  row([...heads,''],'th');
  hist.forEach((e,i)=>{row(e,'td');const td=t.rows[t.rows.length-1].insertCell();td.className='x';
   const b=document.createElement('button');b.type='button';b.textContent='×';b.title=b.ariaLabel='Remove '+e[0];
-  b.addEventListener('click',()=>{hist.splice(i,1);save();draw()});td.appendChild(b)})}
+  b.addEventListener('click',()=>{hist.splice(i,1);save();draw()});td.appendChild(b)});
+ const avg=['Average'];
+ for(let c=1;c<heads.length;c++){let unit=null,dec=0,sum=0,n=0;
+  for(const e of hist){const m=/^\s*(-?\d+(?:\.(\d+))?)\s*(.*)$/.exec(String(e[c]||''));if(!m)continue;
+   if(unit===null){unit=m[3];dec=(m[2]||'').length}if(m[3]!==unit)continue;sum+=parseFloat(m[1]);n++}
+  avg.push(n?(sum/n).toFixed(dec)+(unit?' '+unit:''):'–')}
+ row(avg,'td');const ar=t.rows[t.rows.length-1];ar.className='avg';ar.insertCell()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(hist));return true}catch(e){return false}}
 $('clr').addEventListener('click',()=>{hist=[];save();draw()});
 draw();
