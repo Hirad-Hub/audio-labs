@@ -196,7 +196,7 @@ for(const w of document.querySelectorAll('.cw')){
 $('df').addEventListener('click',()=>{diff=!diff;$('df').setAttribute('aria-pressed',diff);
  const sp=document.querySelectorAll('.lg span');sp[0].hidden=sp[1].hidden=diff;$('lgd').hidden=!diff;chart()});
 const ids=['t','m','s','c','w','cf','plr','lra','dc'],heads=['Song','Track LUFS-I','Mid LUFS-I','Side LUFS-I','Corr.','Width','Crest','PLR','LRA','DC offset'],KEY='ms-lufs-history';
-let hist=[];try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))hist=a.map(e=>Array.isArray(e)&&e.length===9?[...e.slice(0,7),'–',...e.slice(7)]:e)}catch(e){}
+let hist=[];try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))hist=a.map(e=>Array.isArray(e)&&e.length===9?[...e.slice(0,7),'–',...e.slice(7)]:e).map(e=>{if(Array.isArray(e)&&typeof e[7]==='string'&&e[7].endsWith(' dB'))e[7]=e[7].slice(0,-3)+' LU';return e})}catch(e){}
 function draw(){const t=$('ht');t.textContent='';
  const row=(cells,tag)=>{const tr=t.insertRow();for(const c of cells){const d=document.createElement(tag);d.textContent=d.title=c;tr.appendChild(d)}};
  if(!hist.length){row(['No songs yet'],'td');return}
@@ -239,7 +239,7 @@ $('f').addEventListener('change',async()=>{
   $('dc').textContent=(m?(20*Math.log10(m)).toFixed(1):'-∞')+' dBFS';
   setAudio(buf,l,r);wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);chart();
   const tl=lufs([l,r],buf.sampleRate);show('t',tl);
-  const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' dB':'n/a';
+  const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' LU':'n/a';
   for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
    show(k,lufs([x],buf.sampleRate))}
   hist.unshift([file.name,...ids.map(i=>$(i).textContent.replace(' LUFS-I',''))]);hist=hist.slice(0,200);draw();
