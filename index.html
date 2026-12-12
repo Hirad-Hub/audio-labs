@@ -4,14 +4,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
 /* one centered column: file input, two readings */
-:root{--bg:#121212;--fg:#e6eef0;--mut:#93a8b0;--line:rgba(43,59,65,.8);--acc:#6fbe7b;--c2:#f0a35c;--card:#1e1e1e;color-scheme:dark}
+:root{--bg:#121212;--fg:#e6eef0;--mut:#93a8b0;--line:rgba(43,59,65,.8);--acc:#6fbe7b;--acc-hi:#8fd49a;--c2:#f0a35c;--card:#1e1e1e;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
 main{box-sizing:border-box;max-width:880px;margin:auto;padding-block:40px;padding-left:16px;padding-right:16px}
 h1{font-size:20px;text-align:center}
 .drop{position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:28px 16px;text-align:center}
 .drop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .drop rect{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:4 4}
-#pick{font-weight:500;background:var(--acc);color:#121212;border:0;border-radius:999px;height:32px;padding:0 18px;font-size:14px;line-height:1}
+#pick{cursor:pointer;transition:background-color .12s;font-weight:500;background:var(--acc);color:#121212;border:0;border-radius:999px;height:32px;padding:0 18px;font-size:14px;line-height:1}
 .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:16px 0}
 output{font:500 20px Inter,system-ui,sans-serif;color:var(--acc)}
 td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}td.x button{padding:2px 8px;line-height:1.2}.lg{display:flex;align-items:center;gap:16px;font-size:13px;margin:8px 0}.lg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}h2{font-size:16px;margin-top:32px}.h{overflow-x:auto}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis}button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
@@ -26,6 +26,10 @@ td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}
 .pb:disabled{opacity:.4}.pb svg{width:12px;height:12px;fill:var(--fg)}
 .tm:empty{display:none}.tm{position:absolute;right:8px;top:4px;background:var(--bg);border-radius:4px;padding:1px 6px;font-size:11px;color:var(--mut);pointer-events:none;font-variant-numeric:tabular-nums}
 #df{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px}#df[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#121212}
+#pick:hover{background:var(--acc-hi)}
+#df{cursor:pointer}#df:hover{background:#000000;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}#df[aria-pressed=true]:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+.drop{cursor:pointer}.drop:hover{background:#000000}.drop:hover rect{stroke:var(--acc-hi)}
+.ft{text-align:center;margin-top:40px}.ft a{color:var(--acc);text-decoration:none;transition:color .12s}.ft a:hover{color:var(--acc-hi)}
 p{color:var(--mut);font-size:13px}
 #st{color:#fff;font-size:16px;margin:16px 0 0}
 tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
@@ -57,6 +61,7 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <div class="h"><table id="ht"></table></div>
 <p>Saved only in this browser.</p>
 <button id="clr" type="button">Clear history</button>
+<p class="ft">Put together by <a href="https://www.instagram.com/hirad.prod/" target="_blank" rel="noopener noreferrer">Hirad</a></p>
 </main>
 <script>
 function biquad(x,b,a){const y=new Float64Array(x.length);let p=0,q=0,r=0,t=0;for(let i=0;i<x.length;i++){const v=x[i],o=b[0]*v+b[1]*p+b[2]*q-a[0]*r-a[1]*t;q=p;p=v;t=r;r=o;y[i]=o}return y}
@@ -219,7 +224,8 @@ addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();
  const f=e.dataTransfer.files;if(!f||!f.length)return;
  try{$('f').files=f}catch(x){return}
  $('f').dispatchEvent(new Event('change',{bubbles:true}))});
-$('pick').addEventListener('click',()=>$('f').click());
+$('pick').addEventListener('click',e=>{e.stopPropagation();$('f').click()});
+document.querySelector('.drop').addEventListener('click',()=>$('f').click());
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
  stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;chart();$('st').textContent='Measuring…';
