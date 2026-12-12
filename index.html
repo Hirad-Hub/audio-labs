@@ -14,7 +14,7 @@ h1{font-size:20px;text-align:center}
 #pick{font-weight:500;background:var(--acc);color:#121212;border:0;border-radius:999px;height:32px;padding:0 18px;font-size:14px;line-height:1}
 .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:16px 0}
 output{font:500 20px Inter,system-ui,sans-serif;color:var(--acc)}
-td:nth-child(9){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}td.x button{padding:2px 8px;line-height:1.2}.lg{display:flex;align-items:center;gap:16px;font-size:13px;margin:8px 0}.lg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}h2{font-size:16px;margin-top:32px}.h{overflow-x:auto}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis}button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}td.x button{padding:2px 8px;line-height:1.2}.lg{display:flex;align-items:center;gap:16px;font-size:13px;margin:8px 0}.lg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}h2{font-size:16px;margin-top:32px}.h{overflow-x:auto}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis}button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
 .cw{position:relative}
 .ph{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:var(--fg);pointer-events:none;display:none}
 .cw.ch .ph{top:8px;bottom:24px}
@@ -40,9 +40,10 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <div class="r"><span>L/R correlation</span><output id="c">–</output></div>
 <div class="r"><span>Stereo width</span><output id="w">–</output></div>
 <div class="r"><span>Crest factor</span><output id="cf">–</output></div>
+<div class="r"><span>PLR</span><output id="plr">–</output></div>
 <div class="r"><span>LRA</span><output id="lra">–</output></div>
 <div class="r"><span>DC offset</span><output id="dc">–</output></div>
-<p>Mid = (L+R)/2, Side = (L−R)/2, each measured as one channel (ITU-R BS.1770 gating).<br>Width = Side energy / (Mid + Side energy): 0% is mono, 100% is Side only.<br>Crest factor = sample peak over RMS. LRA follows EBU Tech 3342. DC offset is the average sample value of the more offset channel, in dBFS.</p>
+<p>Mid = (L+R)/2, Side = (L−R)/2, each measured as one channel (ITU-R BS.1770 gating).<br>Width = Side energy / (Mid + Side energy): 0% is mono, 100% is Side only.<br>Crest factor = sample peak over RMS. PLR = true peak (4× oversampled) minus track LUFS-I. LRA follows EBU Tech 3342. DC offset is the average sample value of the more offset channel, in dBFS.</p>
 <h2>Stereo width over time</h2>
 <div class="cw wv"><canvas id="wv1" role="img" aria-label="Song waveform" style="width:100%;height:90px;display:block;touch-action:pan-y"></canvas><button class="pb" type="button" aria-label="Play" disabled></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
 <div class="cw ch"><canvas id="cv" role="img" aria-label="Stereo width in percent over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
@@ -74,6 +75,13 @@ function lufs(chs,fs){
  const L=e=>-0.691+10*Math.log10(e),avg=a=>a.reduce((p,c)=>p+c,0)/a.length;
  const g=z.filter(e=>L(e)>-70);if(!g.length)return -Infinity;
  const th=L(avg(g))-10;return L(avg(g.filter(e=>L(e)>th)))}
+const TPC=[1,2,3].map(p=>{const f=p/4,c=[];for(let k=-7;k<=8;k++){const d=f-k,a=Math.PI*d;c.push((Math.abs(d)<1e-9?1:Math.sin(a)/a)*.5*(1+Math.cos(Math.PI*d/8)))}return c});
+function truePeak(chs){let best=0;
+ for(const x of chs){let sp=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>sp)sp=a}
+  if(sp>best)best=sp;const th=.4*sp;
+  for(let i=7;i<x.length-8;i++){if(Math.abs(x[i])<th&&Math.abs(x[i+1])<th)continue;
+   for(const c of TPC){let y=0;for(let k=0;k<16;k++)y+=c[k]*x[i-7+k];y=Math.abs(y);if(y>best)best=y}}}
+ return best}
 function lra(chs,fs){
  const y=chs.map(c=>kweight(c,fs)),n=3*fs,h=Math.round(.1*fs),z=[];
  for(let s=0;s+n<=y[0].length;s+=h){let e=0;for(const x of y)for(let i=s;i<s+n;i++)e+=x[i]*x[i];z.push(e/n)}
@@ -187,8 +195,8 @@ for(const w of document.querySelectorAll('.cw')){
  if(b)b.addEventListener('click',()=>P.playing?pause():play())}
 $('df').addEventListener('click',()=>{diff=!diff;$('df').setAttribute('aria-pressed',diff);
  const sp=document.querySelectorAll('.lg span');sp[0].hidden=sp[1].hidden=diff;$('lgd').hidden=!diff;chart()});
-const ids=['t','m','s','c','w','cf','lra','dc'],heads=['Song','Track LUFS-I','Mid LUFS-I','Side LUFS-I','Corr.','Width','Crest','LRA','DC offset'],KEY='ms-lufs-history';
-let hist=[];try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))hist=a}catch(e){}
+const ids=['t','m','s','c','w','cf','plr','lra','dc'],heads=['Song','Track LUFS-I','Mid LUFS-I','Side LUFS-I','Corr.','Width','Crest','PLR','LRA','DC offset'],KEY='ms-lufs-history';
+let hist=[];try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))hist=a.map(e=>Array.isArray(e)&&e.length===9?[...e.slice(0,7),'–',...e.slice(7)]:e)}catch(e){}
 function draw(){const t=$('ht');t.textContent='';
  const row=(cells,tag)=>{const tr=t.insertRow();for(const c of cells){const d=document.createElement(tag);d.textContent=d.title=c;tr.appendChild(d)}};
  if(!hist.length){row(['No songs yet'],'td');return}
@@ -230,7 +238,8 @@ $('f').addEventListener('change',async()=>{
   const m=Math.max(Math.abs(sl),Math.abs(sr))/l.length;
   $('dc').textContent=(m?(20*Math.log10(m)).toFixed(1):'-∞')+' dBFS';
   setAudio(buf,l,r);wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);chart();
-  show('t',lufs([l,r],buf.sampleRate));
+  const tl=lufs([l,r],buf.sampleRate);show('t',tl);
+  const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' dB':'n/a';
   for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
    show(k,lufs([x],buf.sampleRate))}
   hist.unshift([file.name,...ids.map(i=>$(i).textContent.replace(' LUFS-I',''))]);hist=hist.slice(0,200);draw();
