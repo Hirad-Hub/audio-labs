@@ -1,4 +1,7 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stereo &amp; Mid-Side Audio Analyzer</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width=%2248%22 height=%2248%22 viewBox=%220 0 48 48%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2210.768%22 fill=%22%236FBE7B%22 fill-opacity=%220.933333%22/%3E%3Crect x=%2211%22 y=%2217.9854%22 width=%226%22 height=%2218.0301%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2221%22 y=%227.77344%22 width=%226%22 height=%2232.4541%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2231%22 y=%2211.1816%22 width=%226%22 height=%2219.6201%22 rx=%223%22 fill=%22white%22/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!-- Vercel Web Analytics --><script defer src="https://cdn.vercel-insights.com/v1/script.js"></script><!-- Vercel Speed Insights --><script type="module">import { injectSpeedInsights } from 'https://cdn.jsdelivr.net/npm/@vercel/speed-insights@1/dist/index.mjs';injectSpeedInsights();</script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Stereo & Mid-Side Audio Analyzer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width=%2248%22 height=%2248%22 viewBox=%220 0 48 48%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2210.768%22 fill=%22%236FBE7B%22 fill-opacity=%220.933333%22/%3E%3Crect x=%2211%22 y=%2217.9854%22 width=%226%22 height=%2218.0301%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2221%22 y=%227.77344%22 width=%226%22 height=%2232.4541%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2231%22 y=%2211.1816%22 width=%226%22 height=%2219.6201%22 rx=%223%22 fill=%22white%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
 /* one centered column: file input, two readings */
 :root{--bg:#121212;--fg:#e6eef0;--mut:#93a8b0;--line:rgba(43,59,65,.8);--acc:#6fbe7b;--acc-hi:#8fd49a;--c2:#f0a35c;--card:#1e1e1e;color-scheme:dark}
@@ -28,7 +31,7 @@ td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}
 .drop{cursor:pointer}.drop:hover{background:#000000}.drop:hover rect{stroke:var(--acc-hi)}
 .ft{text-align:center;margin-top:40px}.ft a{color:var(--acc);text-decoration:none;transition:color .12s}.ft a:hover{color:var(--acc-hi)}
 p{color:var(--mut);font-size:13px}
-#st{color:#fff;font-size:16px;margin:16px 0 0}
+#st{color:#fff;font-size:16px;margin:16px 0 0;display:flex}#bpm{margin-left:auto;padding-left:16px;white-space:nowrap}
 tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 </style>
 <main>
@@ -84,6 +87,37 @@ function truePeak(chs){let best=0;
   for(let i=7;i<x.length-8;i++){if(Math.abs(x[i])<th&&Math.abs(x[i+1])<th)continue;
    for(const c of TPC){let y=0;for(let k=0;k<16;k++)y+=c[k]*x[i-7+k];y=Math.abs(y);if(y>best)best=y}}}
  return best}
+function detectBpm(l,r,fs){
+ const hop=Math.round(fs*0.0116),fr=fs/hop,N=Math.floor(l.length/hop);
+ if(N<fr*8)return null;
+ const a1=1-Math.exp(-2*Math.PI*150/fs),a2=1-Math.exp(-2*Math.PI*2000/fs);
+ let y1=0,y2=0;const cl=new Float64Array(N),ch=new Float64Array(N);
+ for(let f=0;f<N;f++){let eL=0,eH=0;for(let i=f*hop,e=i+hop;i<e;i++){const x=(l[i]+r[i])*.5;y1+=a1*(x-y1);y2+=a2*(x-y2);const h=x-y2;eL+=y1*y1;eH+=h*h}
+  cl[f]=Math.log(1+1000*Math.sqrt(eL/hop));ch[f]=Math.log(1+1000*Math.sqrt(eH/hop))}
+ const flux=c=>{const d=new Float64Array(N);let m=0;for(let i=1;i<N;i++){d[i]=Math.max(0,c[i]-c[i-1]);m+=d[i]}m/=N;if(m<1e-9)return null;for(let i=0;i<N;i++)d[i]/=m;return d};
+ const fL=flux(cl),fH=flux(ch);if(!fL&&!fH)return null;
+ let o=new Float64Array(N);for(let i=0;i<N;i++)o[i]=(fL?fL[i]:0)+(fH?.5*fH[i]:0);
+ const W=Math.round(fr),cs=new Float64Array(N+1);for(let i=0;i<N;i++)cs[i+1]=cs[i]+o[i];
+ const q=new Float64Array(N);for(let i=0;i<N;i++){const a=Math.max(0,i-W),b=Math.min(N,i+W+1);q[i]=Math.max(0,o[i]-(cs[b]-cs[a])/(b-a))}
+ const e=new Float64Array(N);for(let i=0;i<N;i++)e[i]=(.25*(q[i-1]||0)+.5*q[i]+.25*(q[i+1]||0));
+ let mean=0;for(let i=0;i<N;i++)mean+=e[i];mean/=N;if(mean<1e-9)return null;
+ const at=x=>{const i=Math.floor(x),f=x-i;return i<0||i+1>=N?0:e[i]*(1-f)+e[i+1]*f};
+ const comb=(T,S)=>{const p=fr*60/T;let tot=0,ns=0;
+  for(let s0=0;s0+S/2<N||s0===0;s0+=S){const end=Math.min(N-1,s0+S);let best=0;
+   for(let ph=0;ph<p;ph+=.5){let s=0,n=0;for(let x=s0+ph;x<end;x+=p){s+=at(x);n++}if(n&&s/n>best)best=s/n}
+   tot+=best;ns++}
+  return tot/ns/mean};
+ const prior=T=>Math.exp(-.5*Math.pow(Math.log2(T/140)/.5,2));
+ const sal=(T,S)=>comb(T,S)+.5*comb(2*T,S)+.5*comb(T/2,S);
+ const SEG=Math.min(N,800);
+ let sum=0,cnt=0,bT=0,bS=0;
+ for(let T=80;T<=180;T+=.2){sum+=comb(T,SEG);cnt++;const sc=sal(T,SEG)*prior(T);if(sc>bS){bS=sc;bT=T}}
+ const avg=sum/cnt,step=Math.max(.002,.004*bT/(N/fr));let fT=bT,fS=0;
+ for(let T=Math.max(80,bT-.4);T<=Math.min(180,bT+.4);T+=step){const sc=sal(T,N);if(sc>fS){fS=sc;fT=T}}
+ const ratio=comb(fT,SEG)/avg;
+ if(ratio<BPM_MIN_RATIO)return null;
+ return Math.round(fT)}
+const BPM_MIN_RATIO=2;
 function lra(chs,fs){
  const y=chs.map(c=>kweight(c,fs)),n=3*fs,h=Math.round(.1*fs),z=[];
  for(let s=0;s+n<=y[0].length;s+=h){let e=0;for(const x of y)for(let i=s;i<s+n;i++)e+=x[i]*x[i];z.push(e/n)}
@@ -245,11 +279,12 @@ $('f').addEventListener('change',async()=>{
   const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' LU':'n/a';
   for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
    show(k,lufs([x],buf.sampleRate))}
+  let bpm=null;try{bpm=detectBpm(l,r,buf.sampleRate)}catch(e){}
   hist.unshift([file.name,...ids.map(i=>$(i).textContent.replace(' LUFS-I',''))]);hist=hist.slice(0,200);draw();
-  $('st').textContent=file.name+(save()?'':' (history could not be saved)');
+  const st=$('st');st.textContent=file.name+(save()?'':' (history could not be saved)');
+  if(bpm){const sp=document.createElement('span');sp.id='bpm';sp.textContent=bpm+' BPM';st.appendChild(sp)}
  }catch(e){$('st').textContent='Could not read this file. Try WAV, MP3 or FLAC.'}
 });
 </script>
 
 </body></html>
-```[cite: 2]
