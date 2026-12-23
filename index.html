@@ -25,9 +25,9 @@ td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}
 .pb{position:absolute;left:2px;top:30px;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .pb:disabled{opacity:.4}.pb svg{width:12px;height:12px;fill:var(--fg)}
 .tm:empty{display:none}.tm{position:absolute;right:8px;top:4px;background:var(--bg);border-radius:4px;padding:1px 6px;font-size:11px;color:var(--mut);pointer-events:none;font-variant-numeric:tabular-nums}
-#df{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px}#df[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#121212}
+.lg button{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px}.lg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#121212}
 #pick:hover{background:var(--acc-hi)}
-#df{cursor:pointer}#df:hover{background:#000000;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}#df[aria-pressed=true]:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+.lg button{cursor:pointer}.lg button:hover{background:#000000;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.lg button[aria-pressed=true]:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
 .drop{cursor:pointer}.drop:hover{background:#000000}.drop:hover rect{stroke:var(--acc-hi)}
 .ft{text-align:center;margin-top:40px}.ft a{color:var(--acc);text-decoration:none;transition:color .12s}.ft a:hover{color:var(--acc-hi)}
 p{color:var(--mut);font-size:13px}
@@ -53,10 +53,13 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <div class="cw ch"><canvas id="cv" role="img" aria-label="Stereo width in percent over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
 <p>Each point is 1 second of audio. Gaps are silence.</p>
 <h2>Mid and Side loudness over time</h2>
-<div class="cw wv"><canvas id="wv2" role="img" aria-label="Song waveform" style="width:100%;height:90px;display:block;touch-action:pan-y"></canvas><button class="pb" type="button" aria-label="Play" disabled></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
-<div class="lg"><span><i style="background:var(--acc)"></i>Mid</span><span><i style="background:var(--c2)"></i>Side</span><span hidden id="lgd"><i style="background:var(--acc)"></i>Difference (Mid − Side, always positive)</span><button id="df" type="button" aria-pressed="false">Difference</button></div>
+<div class="lg"><span class="sr"><i style="background:var(--acc)"></i>Mid</span><span class="sr"><i style="background:var(--c2)"></i>Side</span><span hidden id="lgd"><i style="background:var(--acc)"></i>Difference (Mid − Side, always positive)</span><button id="df" type="button" aria-pressed="false">Difference</button></div>
 <div class="cw ch"><canvas id="cl" role="img" aria-label="Mid and Side loudness in LUFS over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
 <p>Short-term loudness (3 s window) in LUFS, one point per second, starting at 0:03. Gaps are silence.</p>
+<h2>PLR and LRA over time</h2>
+<div class="lg"><span class="sr"><i style="background:var(--acc)"></i>PLR</span><span class="sr"><i style="background:var(--c2)"></i>LRA</span><span hidden id="lgd2"><i style="background:var(--acc)"></i>Difference (PLR − LRA)</span><button id="df2" type="button" aria-pressed="false">Difference</button></div>
+<div class="cw ch"><canvas id="cp" role="img" aria-label="PLR and LRA in LU over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
+<p>Running values from the start of the song up to each point, one point per second. PLR = true peak so far minus integrated loudness so far, starting at 0:03. LRA is measured on 3 s short-term loudness, starting at 0:10. The last point matches the PLR and LRA readings above.</p>
 <h2>History</h2>
 <div class="h"><table id="ht"></table></div>
 <p>Saved only in this browser.</p>
@@ -118,6 +121,28 @@ function detectBpm(l,r,fs){
  if(ratio<BPM_MIN_RATIO)return null;
  return Math.round(fT)}
 const BPM_MIN_RATIO=2;
+function tpSeconds(chs,fs){const Ns=Math.floor(chs[0].length/fs),out=new Float64Array(Ns);let run=0;
+ const sps=chs.map(x=>{let sp=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>sp)sp=a}return sp});
+ for(let t=0;t<Ns;t++){chs.forEach((x,ci)=>{const th=.4*sps[ci],e=Math.min(x.length-8,(t+1)*fs);
+  for(let i=t*fs;i<(t+1)*fs;i++){const a=Math.abs(x[i]);if(a>run)run=a}
+  for(let i=Math.max(7,t*fs);i<e;i++){if(Math.abs(x[i])<th&&Math.abs(x[i+1])<th)continue;
+   for(const c of TPC){let y=0;for(let k=0;k<16;k++)y+=c[k]*x[i-7+k];y=Math.abs(y);if(y>run)run=y}}});out[t]=run}
+ return out}
+function plrSeries(l,r,fs){const h=Math.round(.1*fs),nb=Math.floor(l.length/h),Ns=Math.floor(l.length/fs),S=new Float64Array(nb);
+ for(const c of [l,r]){const y=kweight(c,fs);for(let j=0;j<nb;j++){let a=0;for(let i=j*h,e=i+h;i<e;i++)a+=y[i]*y[i];S[j]+=a}}
+ const P=new Float64Array(nb+1);for(let j=0;j<nb;j++)P[j+1]=P[j]+S[j];
+ const blk=m=>{const K=nb-m+1,z=new Float64Array(Math.max(0,K));for(let k=0;k<K;k++)z[k]=(P[k+m]-P[k])/(m*h);return z},z4=blk(4),z30=blk(30);
+ const aG=Math.pow(10,(-70+.691)/10),L=e=>-0.691+10*Math.log10(e),tp=tpSeconds([l,r],fs),pv=[],lv=[];
+ for(let t=1;t<=Ns;t++){const lim=Math.floor(t*fs/h);
+  let p=null,q=null;
+  if(t>=3){const k=Math.min(z4.length,lim-3);let s=0,n=0;for(let i=0;i<k;i++)if(z4[i]>aG){s+=z4[i];n++}
+   if(n){const th=s/n/10;let s2=0,n2=0;for(let i=0;i<k;i++)if(z4[i]>aG&&z4[i]>th){s2+=z4[i];n2++}
+    if(n2&&tp[t-1]>0)p=20*Math.log10(tp[t-1])-L(s2/n2)}}
+  if(t>=10){const k=Math.min(z30.length,lim-29);let s=0,n=0;for(let i=0;i<k;i++)if(z30[i]>aG){s+=z30[i];n++}
+   if(n){const th=s/n/100,v=[];for(let i=0;i<k;i++)if(z30[i]>aG&&z30[i]>th)v.push(L(z30[i]));
+    if(v.length){v.sort((a,b)=>a-b);const qf=f=>v[Math.round((v.length-1)*f)];q=qf(.95)-qf(.1)}}}
+  pv.push(p);lv.push(q)}
+ return {p:pv,l:lv}}
 function lra(chs,fs){
  const y=chs.map(c=>kweight(c,fs)),n=3*fs,h=Math.round(.1*fs),z=[];
  for(let s=0;s+n<=y[0].length;s+=h){let e=0;for(const x of y)for(let i=s;i<s+n;i++)e+=x[i]*x[i];z.push(e/n)}
@@ -167,21 +192,22 @@ function wave(id){const c=$(id),dpr=window.devicePixelRatio||1,W=c.clientWidth,H
  g.globalAlpha=1}
 const charts=[
  {id:'cv',get:()=>[{d:wd,c:'--acc',off:.5,n:'Width'}],lo:()=>0,hi:()=>100,step:25,fmt:v=>v+'%',win:[0,1],unit:'%'},
- {id:'cl',get:()=>diff?[{d:ld&&ld.m.map((v,i)=>v===null||ld.s[i]===null?null:Math.abs(v-ld.s[i])),c:'--acc',off:1,n:'Difference'}]:[{d:ld&&ld.m,c:'--acc',off:1,n:'Mid'},{d:ld&&ld.s,c:'--c2',off:1,n:'Side'}],range:true,step:10,fmt:v=>v+'',win:[-2,1],get unit(){return diff?'dB':'LUFS'}}];
-let diff=false;
+ {id:'cl',get:()=>diff?[{d:ld&&ld.m.map((v,i)=>v===null||ld.s[i]===null?null:Math.abs(v-ld.s[i])),c:'--acc',off:1,n:'Difference'}]:[{d:ld&&ld.m,c:'--acc',off:1,n:'Mid'},{d:ld&&ld.s,c:'--c2',off:1,n:'Side'}],range:true,step:10,fmt:v=>v+'',win:[-2,1],get unit(){return diff?'dB':'LUFS'},diffOn:()=>diff,zero:true},
+ {id:'cp',get:()=>pdiff?[{d:pl&&pl.p.map((v,i)=>v===null||pl.l[i]===null?null:v-pl.l[i]),c:'--acc',off:1,n:'Difference'}]:[{d:pl&&pl.p,c:'--acc',off:1,n:'PLR'},{d:pl&&pl.l,c:'--c2',off:1,n:'LRA'}],range:true,step:10,fmt:v=>v+'',win:[-1e9,1],unit:'LU',diffOn:()=>pdiff}];
+let diff=false,pdiff=false,pl=null;
 function plot(o){const c=$(o.id),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
  c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
  const ml=38,mr=8,mt=8,mb=24,pw=W-ml-mr,ph=H-mt-mb,ser=o.get().filter(x=>x.d&&x.d.length);
  let lo,hi;
  if(o.range){const v=ser.flatMap(x=>x.d.filter(y=>y!==null));
-  if(diff){lo=0;hi=Math.max(10,Math.ceil((v.length?Math.max(...v):0)/10)*10)}
+  if(o.diffOn&&o.diffOn()&&o.zero){lo=0;hi=Math.max(10,Math.ceil((v.length?Math.max(...v):0)/10)*10)}
   else if(v.length){hi=Math.ceil((Math.max(...v)+.01)/10)*10;lo=Math.max(hi-80,Math.floor(Math.min(...v)/10)*10);if(hi-lo<20)lo=hi-20}else{hi=0;lo=-60}}
  else{lo=o.lo();hi=o.hi()}
  g.font='11px Inter,system-ui,sans-serif';g.fillStyle=col('--mut');g.strokeStyle=col('--line');g.lineWidth=1;
  const Y=v=>mt+ph*(1-(v-lo)/(hi-lo));
  g.textAlign='right';g.textBaseline='middle';
- const stp=o.range&&diff?(hi<=20?5:10):o.step;
+ const stp=o.range?((hi-lo)<=20?5:10):o.step;
  for(let v=lo;v<=hi;v+=stp){g.globalAlpha=.8;g.beginPath();g.moveTo(ml,Math.round(Y(v))+.5);g.lineTo(W-mr,Math.round(Y(v))+.5);g.stroke();g.globalAlpha=1;g.fillText(o.fmt(v),ml-6,Y(v))}
  if(!ser.length||!dur)return;
  const X=(i,off)=>ml+pw*(i+off)/dur;
@@ -195,7 +221,7 @@ function plot(o){const c=$(o.id),dpr=window.devicePixelRatio||1,W=c.clientWidth,
   g.stroke();
   x.d.forEach((v,i)=>{const prev=i>0&&x.d[i-1]!==null,next=i<x.d.length-1&&x.d[i+1]!==null;if(v!==null&&!prev&&!next)g.fillRect(X(i,x.off)-1.5,Y(v)-1.5,3,3)})}
  g.globalAlpha=1}
-function chart(){for(const o of charts)plot(o);wave('wv1');wave('wv2');phUpdate()}
+function chart(){for(const o of charts)plot(o);wave('wv1');phUpdate()}
 function loudSeries(l,r,fs){const N=Math.floor(l.length/fs),res={};
  for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
   const y=kweight(x,fs),e=[];for(let i=0;i<N;i++){let a=0;for(let j=i*fs;j<(i+1)*fs;j++)a+=y[j]*y[j];e.push(a/fs)}
@@ -229,8 +255,9 @@ for(const w of document.querySelectorAll('.cw')){
  w.addEventListener('pointerdown',e=>{if(!dur||e.target.closest('.pb'))return;drag=true;try{w.setPointerCapture(e.pointerId)}catch(x){}seek(timeAt(e.clientX-c.getBoundingClientRect().left))});
  const up=()=>{drag=false};w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
  if(b)b.addEventListener('click',()=>P.playing?pause():play())}
-$('df').addEventListener('click',()=>{diff=!diff;$('df').setAttribute('aria-pressed',diff);
- const sp=document.querySelectorAll('.lg span');sp[0].hidden=sp[1].hidden=diff;$('lgd').hidden=!diff;chart()});
+function wireDiff(btn,lgd,get,set){$(btn).addEventListener('click',()=>{set(!get());const on=get();$(btn).setAttribute('aria-pressed',on);
+ $(btn).closest('.lg').querySelectorAll('.sr').forEach(e=>e.hidden=on);$(lgd).hidden=!on;chart()})}
+wireDiff('df','lgd',()=>diff,v=>diff=v);wireDiff('df2','lgd2',()=>pdiff,v=>pdiff=v);
 const ids=['t','m','s','c','w','cf','plr','lra','dc'],heads=['Song','Track LUFS-I','Mid LUFS-I','Side LUFS-I','Corr.','Width','Crest','PLR','LRA','DC offset'],KEY='ms-lufs-history';
 let hist=[];try{const a=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(a))hist=a.map(e=>Array.isArray(e)&&e.length===9?[...e.slice(0,7),'–',...e.slice(7)]:e).map(e=>{if(Array.isArray(e)&&typeof e[7]==='string'&&e[7].endsWith(' dB'))e[7]=e[7].slice(0,-3)+' LU';return e})}catch(e){}
 function draw(){const t=$('ht');t.textContent='';
@@ -259,7 +286,7 @@ $('pick').addEventListener('click',e=>{e.stopPropagation();$('f').click()});
 document.querySelector('.drop').addEventListener('click',()=>$('f').click());
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
- stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;chart();$('st').textContent='Measuring…';
+ stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;pl=null;chart();$('st').textContent='Measuring…';
  try{
   const buf=await new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());
   await new Promise(r=>setTimeout(r,30));if(id!==job)return;
@@ -274,7 +301,7 @@ $('f').addEventListener('change',async()=>{
   const range=lra([l,r],buf.sampleRate);$('lra').textContent=range===null?(l.length<3*buf.sampleRate?'too short':'silent'):range.toFixed(1)+' LU';
   const m=Math.max(Math.abs(sl),Math.abs(sr))/l.length;
   $('dc').textContent=(m?(20*Math.log10(m)).toFixed(1):'-∞')+' dBFS';
-  setAudio(buf,l,r);wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);chart();
+  setAudio(buf,l,r);wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);pl=plrSeries(l,r,buf.sampleRate);chart();
   const tl=lufs([l,r],buf.sampleRate);show('t',tl);
   const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' LU':'n/a';
   for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
