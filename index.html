@@ -57,6 +57,7 @@ button.tg{cursor:pointer}button.tg:hover{background:#000000;border-color:color-m
 #amt input{position:absolute;top:1px;box-sizing:border-box;width:68px;height:22px;padding:0 4px;font:inherit;text-align:center;color:#cfd8dc;background:none;border:1px solid var(--line);border-radius:6px;cursor:text}
 #amt input:hover,#amt input:focus{border-color:var(--acc)}
 #amlov{right:calc(100% + 18px)}#amhiv{left:calc(100% + 18px)}
+#pname{position:absolute;top:12px;left:16px;right:200px;z-index:1;line-height:36px;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pclose:hover{background:rgba(255,255,255,.14)}
 p{color:var(--mut);font-size:13px}
 #st{color:#fff;font-size:16px;margin:16px 0 0;display:flex}#bpm{margin-left:auto;padding-left:16px;white-space:nowrap}
@@ -94,7 +95,7 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <button id="clr" type="button">Clear history</button>
 <p class="ft">Built by <a href="https://www.instagram.com/hirad.prod/" target="_blank" rel="noopener noreferrer">Hirad</a></p>
 </main>
-<div id="pop" hidden role="dialog" aria-label="Song view"><button class="tg" id="sp2" type="button" aria-pressed="false">Spectrogram</button><button id="pclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div id="am" hidden><div id="amt"><input id="amlov" type="text" aria-label="Lowest amplitude in dB" autocomplete="off" spellcheck="false"><button type="button" role="slider" id="amlo" aria-label="Lowest amplitude shown"></button><button type="button" role="slider" id="amhi" aria-label="Highest amplitude shown"></button><input id="amhiv" type="text" aria-label="Highest amplitude in dB" autocomplete="off" spellcheck="false"></div><span>Amplitude</span></div><div class="cw" id="pw" data-ml="84" data-mr="16" data-mt="56" data-mb="32"><canvas id="pc" role="img" aria-label="Song waveform" style="width:100%;height:100%;display:block;touch-action:none"></canvas><div id="fq" hidden><button type="button" role="slider" id="fqhi" aria-label="Upper frequency limit" aria-orientation="vertical"></button><button type="button" role="slider" id="fqlo" aria-label="Lower frequency limit" aria-orientation="vertical"></button></div><button class="pb" type="button" aria-label="Play" disabled></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div></div>
+<div id="pop" hidden role="dialog" aria-label="Song view"><span id="pname"></span><button class="tg" id="sp2" type="button" aria-pressed="false">Spectrogram</button><button id="pclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div id="am" hidden><div id="amt"><input id="amlov" type="text" aria-label="Lowest amplitude in dB" autocomplete="off" spellcheck="false"><button type="button" role="slider" id="amlo" aria-label="Lowest amplitude shown"></button><button type="button" role="slider" id="amhi" aria-label="Highest amplitude shown"></button><input id="amhiv" type="text" aria-label="Highest amplitude in dB" autocomplete="off" spellcheck="false"></div><span>Amplitude</span></div><div class="cw" id="pw" data-ml="84" data-mr="16" data-mt="56" data-mb="32"><canvas id="pc" role="img" aria-label="Song waveform" style="width:100%;height:100%;display:block;touch-action:none"></canvas><div id="fq" hidden><button type="button" role="slider" id="fqhi" aria-label="Upper frequency limit" aria-orientation="vertical"></button><button type="button" role="slider" id="fqlo" aria-label="Lower frequency limit" aria-orientation="vertical"></button></div><button class="pb" type="button" aria-label="Play" disabled></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div></div>
 <script>
 (function(){const l=document.querySelector('link[rel="icon"]'),fb='data:image/svg+xml,%3Csvg width=%2248%22 height=%2248%22 viewBox=%220 0 48 48%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2210.768%22 fill=%22%236FBE7B%22 fill-opacity=%220.933333%22/%3E%3Crect x=%2211%22 y=%2217.9854%22 width=%226%22 height=%2218.0301%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2221%22 y=%227.77344%22 width=%226%22 height=%2232.4541%22 rx=%223%22 fill=%22white%22/%3E%3Crect x=%2231%22 y=%2211.1816%22 width=%226%22 height=%2219.6201%22 rx=%223%22 fill=%22white%22/%3E%3C/svg%3E';
  const im=new Image();im.onerror=()=>{l.href=fb};im.src=l.getAttribute('href')})();
@@ -206,7 +207,7 @@ function syncKnobs(){for(const [id,f] of [['fqlo',fLo],['fqhi',fHi]]){const k=$(
  k.setAttribute('aria-valuemin',FMIN);k.setAttribute('aria-valuemax',FTOP);k.setAttribute('aria-valuenow',Math.round(f));k.title=Math.round(f)+' Hz'}}
 function moveKnob(isLo,t){const gap=Math.pow(2,1/3);let f=FMIN*Math.pow(FTOP/FMIN,Math.max(0,Math.min(1,t)));
  if(isLo)setBand(Math.max(FMIN,Math.min(f,fHi/gap)),fHi);else setBand(fLo,Math.min(FTOP,Math.max(f,fLo*gap)))}
-let dur=0,peaks=null,pkMax=0,specOn=false,sgOff=null,sgData=null,sgCols=0,sgColT=0,za=0,zb=0,lastT=0,zraf=0,sgBusy=false,sgFmax=22050;
+let dur=0,peaks=null,pkMax=0,specOn=false,sgOff=null,sgData=null,sgCols=0,sgColT=0,za=0,zb=0,lastT=0,zraf=0,sgBusy=false,loading=false,sgFmax=22050;
 const SGR=360,SGN=8192,SGHOP=SGN/4,SGMAXC=16384,FMIN=10,DR=90;
 const P={ctx:null,src:null,buf:null,l:null,r:null,offset:0,startedAt:0,playing:false};
 const ICON={play:'<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',pause:'<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>'};
@@ -241,7 +242,7 @@ function play(){if(!P.buf)return;if(!P.ctx)P.ctx=new (window.AudioContext||windo
  s.onended=()=>{if(P.src!==s)return;P.src=null;P.playing=false;P.offset=0;phUpdate()};
  s.start(0,P.offset);P.playing=true;tick()}
 function seek(t){t=Math.max(0,Math.min(dur,t));if(P.playing){halt();P.playing=false;P.offset=t;play()}else{P.offset=t;phUpdate()}}
-function stopPlayer(){halt();P.playing=false;P.buf=null;P.l=P.r=null;sgOff=sgData=null;P.offset=0;peaks=null;dur=0;za=zb=lastT=0;fLo=FMIN;fHi=FTOP;applyFilters(filt);syncKnobs();aLo=AMIN;aHi=0;syncAmp()}
+function stopPlayer(){halt();P.playing=false;P.buf=null;P.l=P.r=null;sgOff=sgData=null;P.offset=0;peaks=null;dur=0;za=zb=lastT=0;}
 function setAudio(buf,l,r){P.buf=buf;P.l=l;P.r=r;P.offset=0;dur=l.length/buf.sampleRate;za=0;zb=dur;lastT=0;
  const B=Math.ceil(l.length/PKB);peaks=new Float32Array(B);pkMax=0;
  for(let b=0;b<B;b++){let m=0;for(let j=b*PKB,e=Math.min(l.length,j+PKB);j<e;j++){const a=Math.max(Math.abs(l[j]),Math.abs(r[j]));if(a>m)m=a}peaks[b]=m;if(m>pkMax)pkMax=m}}
@@ -293,8 +294,8 @@ function drawSpec(c,gm,full){const dpr=window.devicePixelRatio||1,W=c.clientWidt
    g.textBaseline=base;const room=bot-top>16,flip=base==='top'?'bottom':'top';if(!room)g.textBaseline=flip;
    g.fillText(label(f),x+w-6,edge+(g.textBaseline==='top'?4:-3))}}
  else{g.fillStyle='#1E0E4E';g.fillRect(x,y,w,h);
-  if(P.l){g.fillStyle='#cdbfe6';g.font='13px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Computing spectrogram…',x+w/2,y+h/2);
-   if(!sgBusy){sgBusy=true;setTimeout(()=>{sgBusy=false;if(P.l&&!sgOff){computeSpec();chart()}},30)}}}
+  if(P.l||loading){g.fillStyle='#cdbfe6';g.font='13px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Computing spectrogram…',x+w/2,y+h/2);
+   if(P.l&&!sgBusy){sgBusy=true;setTimeout(()=>{sgBusy=false;if(P.l&&!sgOff){computeSpec();chart()}},30)}}}
  g.font='11px Inter,system-ui,sans-serif';g.fillStyle=full?'#cfd8dc':col('--mut');g.textAlign='right';g.textBaseline='middle';
  const fy=f=>y+h*(1-Math.log(f/FMIN)/Math.log(sgFmax/FMIN));
  let lastY=-99;for(const f of [20000,10000,5000,2000,1000,500,200,100,50,20,10]){if(f>sgFmax)continue;const yy=fy(f);g.fillRect(x-4,Math.round(yy),4,1);if(yy-lastY<13)continue;lastY=yy;g.fillText(f>=1000?(f/1000)+'k':f,x-8,yy)}
@@ -310,7 +311,7 @@ function drawWave(c,gm,full){const dpr=window.devicePixelRatio||1,W=c.clientWidt
  const x0=gm.ml,y0=gm.mt,w=Math.floor(W-gm.ml-gm.mr),h=H-gm.mt-gm.mb,mid=y0+h/2;if(w<=0||h<=0)return;
  if(full){g.fillStyle='#000';g.fillRect(0,0,W,H)}
  g.globalAlpha=.8;g.fillStyle=col('--line');g.fillRect(x0,Math.floor(mid),w,1);g.globalAlpha=1;
- if(!peaks||!dur)return;
+ if(!peaks||!dur){if(full&&loading){g.fillStyle='#cfd8dc';g.font='13px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Loading waveform…',x0+w/2,mid-14)}return}
  g.globalAlpha=.8;g.fillStyle=col('--acc');
  const len=P.l.length,fs=P.buf.sampleRate,from=za*fs,spp=(zb-za)*fs/w,raw=spp<PKB*4;
  for(let x=0;x<w;x++){const a=Math.floor(from+x*spp),b=Math.max(a+1,Math.floor(from+(x+1)*spp));let m=0;
@@ -454,11 +455,12 @@ $('pick').addEventListener('click',e=>{e.stopPropagation();$('f').click()});
 document.querySelector('.drop').addEventListener('click',()=>$('f').click());
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
- stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;pl=null;chart();$('st').textContent='Measuring…';
+ stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;pl=null;loading=true;$('pname').textContent=file.name;chart();$('st').textContent='Measuring…';
+ const fail=msg=>{loading=false;$('st').textContent=$('pname').textContent=msg;chart()};
  try{
   const buf=await new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());
   await new Promise(r=>setTimeout(r,30));if(id!==job)return;
-  if(buf.numberOfChannels!==2){$('st').textContent='This file is not stereo. Choose a 2-channel file.';return}
+  if(buf.numberOfChannels!==2){fail('This file is not stereo. Choose a 2-channel file.');return}
   const l=buf.getChannelData(0),r=buf.getChannelData(1);
   const show=(k,v)=>$(k).textContent=isFinite(v)?v.toFixed(1)+' LUFS-I':'silent';
   let ll=0,rr=0,lr=0;for(let i=0;i<l.length;i++){ll+=l[i]*l[i];rr+=r[i]*r[i];lr+=l[i]*r[i]}
@@ -469,7 +471,7 @@ $('f').addEventListener('change',async()=>{
   const range=lra([l,r],buf.sampleRate);$('lra').textContent=range===null?(l.length<3*buf.sampleRate?'too short':'silent'):range.toFixed(1)+' LU';
   const m=Math.max(Math.abs(sl),Math.abs(sr))/l.length;
   $('dc').textContent=(m?(20*Math.log10(m)).toFixed(1):'-∞')+' dBFS';
-  setAudio(buf,l,r);wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);pl=plrSeries(l,r,buf.sampleRate);chart();
+  setAudio(buf,l,r);loading=false;wd=widthSeries(l,r,buf.sampleRate);ld=loudSeries(l,r,buf.sampleRate);pl=plrSeries(l,r,buf.sampleRate);chart();
   const tl=lufs([l,r],buf.sampleRate);show('t',tl);
   const tpk=truePeak([l,r],buf.sampleRate);$('plr').textContent=isFinite(tl)&&tpk>0?(20*Math.log10(tpk)-tl).toFixed(1)+' LU':'n/a';
   for(const [k,sg] of [['m',1],['s',-1]]){const x=new Float32Array(l.length);for(let i=0;i<l.length;i++)x[i]=(l[i]+sg*r[i])/2;
@@ -478,7 +480,7 @@ $('f').addEventListener('change',async()=>{
   hist.unshift([file.name,...ids.map(i=>$(i).textContent.replace(' LUFS-I',''))]);hist=hist.slice(0,200);draw();
   const st=$('st');st.textContent=file.name+(save()?'':' (history could not be saved)');
   if(bpm){const sp=document.createElement('span');sp.id='bpm';sp.textContent=bpm+' BPM';st.appendChild(sp)}
- }catch(e){$('st').textContent='Could not read this file. Try WAV, MP3 or FLAC.'}
+ }catch(e){if(id===job)fail('Could not read this file. Try WAV, MP3 or FLAC.')}
 });
 </script>
 
