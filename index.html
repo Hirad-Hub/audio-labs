@@ -39,6 +39,7 @@ button.tg{cursor:pointer}button.tg:hover{background:#000000;border-color:color-m
 #pop{position:fixed;inset:0;z-index:50;background:#000}
 #pw{position:absolute;left:0;right:0;top:calc(25% - 22px);height:calc(50% + 44px)}
 #pw .ph,#pw .gd{top:56px;bottom:32px}
+.gh{position:absolute;top:0;left:84px;right:16px;height:1px;background:var(--mut);pointer-events:none;display:none}
 #pw .pb{left:12px;top:12px}
 #pw .tm{left:56px;right:auto;top:19px;background:none;font-size:13px;color:#cfd8dc}
 #pclose{position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;cursor:pointer}
@@ -366,10 +367,12 @@ chart();
 try{document.fonts.load('11px Inter').then(chart)}catch(e){}
 for(const w of document.querySelectorAll('.cw')){
  const c=w.querySelector('canvas'),def=charts.find(o=>o.id===c.id),gd=w.querySelector('.gd'),tp=w.querySelector('.toast'),b=w.querySelector('.pb');
+ // horizontal frequency line, full screen spectrogram only
+ const gh=w.id==='pw'?w.appendChild(Object.assign(document.createElement('div'),{className:'gh'})):null;
  let drag=false;
  const gm=()=>({ml:+(w.dataset.ml||ML),mr:+(w.dataset.mr||MR),mt:+(w.dataset.mt||0),mb:+(w.dataset.mb||0)});
  const timeAt=px=>{const g=gm(),[a,z]=view(w);return Math.max(0,Math.min(dur,a+(px-g.ml)/(c.clientWidth-g.ml-g.mr)*(z-a)))};
- const hide=()=>{gd.style.display=tp.style.display='none'};
+ const hide=()=>{gd.style.display=tp.style.display='none';if(gh)gh.style.display='none'};
  const show=(px,py)=>{const G=gm();if(!dur||px<G.ml||px>c.clientWidth-G.mr||py<G.mt||py>c.clientHeight-G.mb){hide();return}
   const t=timeAt(px),pw=c.clientWidth-G.ml-G.mr;let gx=px,l1,l2;tp.textContent='';
   const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
@@ -385,7 +388,8 @@ for(const w of document.querySelectorAll('.cw')){
    tp.appendChild(el('b',fmtT(t,1)));tp.appendChild(document.createElement('br'));
    tp.appendChild(el('span',(f>=1000?(f/1000).toFixed(f>=10000?1:2)+' kHz':Math.round(f)+' Hz')+'  ·  '+db.toFixed(1)+' dB'))}
   else tp.appendChild(el('b',fmtT(t,1)));
-  gd.style.display=tp.style.display='block';gd.style.transform='translateX('+gx+'px)';
+  gd.style.display=tp.style.display='block';
+  if(gh){gh.style.display=specOn?'block':'none';gh.style.transform='translateY('+py+'px)'}gd.style.transform='translateX('+gx+'px)';
   const tw=tp.offsetWidth,th=tp.offsetHeight;let x=gx+12;if(x+tw>w.clientWidth)x=gx-12-tw;
   tp.style.left=Math.max(0,x)+'px';tp.style.top=Math.max(0,Math.min(w.clientHeight-th,py-th-10))+'px'};
  w.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),px=e.clientX-r.left;if(drag)seek(timeAt(px));show(px,e.clientY-r.top)});
