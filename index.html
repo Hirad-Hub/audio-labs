@@ -205,7 +205,7 @@ function applyFilters(F,now){if(!F)return;const ny=F.ctx.sampleRate/2,set=(ns,v)
  set(F.hp,fLo>FMIN?fLo:0);set(F.lp,fHi<FTOP?Math.min(ny,fHi):ny)}
 function setBand(lo,hi){fLo=lo;fHi=hi;applyFilters(filt);syncKnobs();redrawSong()}
 function syncKnobs(){for(const [id,f] of [['fqlo',fLo],['fqhi',fHi]]){const k=$(id);k.style.bottom=fPos(f)*100+'%';
- k.setAttribute('aria-valuemin',FMIN);k.setAttribute('aria-valuemax',FTOP);k.setAttribute('aria-valuenow',Math.round(f));k.title=Math.round(f)+' Hz'}}
+ k.setAttribute('aria-valuemin',FMIN);k.setAttribute('aria-valuemax',FTOP);k.setAttribute('aria-valuenow',Math.round(f));k.title=f.toFixed(1)+' Hz'}}
 function moveKnob(isLo,t){const gap=Math.pow(2,1/3);let f=FMIN*Math.pow(FTOP/FMIN,Math.max(0,Math.min(1,t)));
  if(isLo)setBand(Math.max(FMIN,Math.min(f,fHi/gap)),fHi);else setBand(fLo,Math.min(FTOP,Math.max(f,fLo*gap)))}
 let dur=0,peaks=null,pkMax=0,specOn=false,sgOff=null,sgData=null,sgCols=0,sgColT=0,za=0,zb=0,lastT=0,zraf=0,sgBusy=false,loading=false,sgFmax=22050;
@@ -288,7 +288,7 @@ function drawSpec(c,gm,full){const dpr=window.devicePixelRatio||1,W=c.clientWidt
  const x=gm.ml,y=gm.mt,w=W-gm.ml-gm.mr,h=H-gm.mt-gm.mb;if(w<=0||h<=0)return;
  if(full){g.fillStyle='#000';g.fillRect(0,0,W,H)}
  if(sgOff){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(sgOff,za/sgColT,0,(zb-za)/sgColT,sgOff.height,x,y,w,h);
-  const at=f=>y+h*(1-fPos(f)),label=f=>f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f)+' Hz';
+  const at=f=>y+h*(1-fPos(f)),label=f=>f>=1000?(f/1000).toFixed(1)+' kHz':f.toFixed(1)+' Hz';
   g.font='11px Inter,system-ui,sans-serif';g.textAlign='right';
   for(const [on,f,top,bot,edge,base] of [[fLo>FMIN,fLo,at(fLo),y+h,at(fLo),'top'],[fHi<FTOP,fHi,y,at(fHi),at(fHi),'bottom']]){if(!on)continue;
    g.fillStyle='rgba(30,14,78,.9)';g.fillRect(x,top,w,bot-top);g.fillStyle='#cdbfe6';g.fillRect(x,edge,w,1);
@@ -386,7 +386,7 @@ for(const w of document.querySelectorAll('.cw')){
   else if(specOn&&sgOff&&(w.id==='pw'||w.classList.contains('sp'))){const ph=c.clientHeight-G.mt-G.mb,fr=Math.max(0,Math.min(.999999,(py-G.mt)/ph)),rI=SGR-1-Math.floor(fr*SGR),
     f=FMIN*Math.pow(sgFmax/FMIN,1-fr),cI=Math.min(sgCols-1,Math.floor(t/sgColT)),db=sgData[cI*SGR+rI];
    tp.appendChild(el('b',fmtT(t,1)));tp.appendChild(document.createElement('br'));
-   tp.appendChild(el('span',(f>=1000?(f/1000).toFixed(f>=10000?1:2)+' kHz':Math.round(f)+' Hz')+'  ·  '+db.toFixed(1)+' dB'))}
+   tp.appendChild(el('span',(f>=1000?(f/1000).toFixed(f>=10000?1:2)+' kHz':f.toFixed(1)+' Hz')+'  ·  '+db.toFixed(1)+' dB'))}
   else tp.appendChild(el('b',fmtT(t,1)));
   gd.style.display=tp.style.display='block';
   if(gh){gh.style.display=specOn?'block':'none';gh.style.transform='translateY('+py+'px)'}gd.style.transform='translateX('+gx+'px)';
