@@ -6,13 +6,17 @@
 /* one centered column: file input, two readings */
 :root{--bg:#121212;--fg:#e6eef0;--mut:#93a8b0;--line:rgba(43,59,65,.8);--acc:#6fbe7b;--acc-hi:#8fd49a;--c2:#f0a35c;--card:#1e1e1e;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
-main{box-sizing:border-box;max-width:880px;margin:auto;padding-block:40px;padding-left:16px;padding-right:16px}
-h1{font-size:20px;text-align:center}
+main{box-sizing:border-box;max-width:880px;margin:auto;padding-block:24px 40px;padding-left:16px;padding-right:16px}
+.hd{box-sizing:border-box;max-width:880px;margin:auto;display:flex;align-items:center;gap:10px;padding:16px;font-size:18px;font-weight:600}.hd svg{flex:none}
+/* same font and colour as the reading titles */
+.hd{flex-wrap:wrap}.hd h1{margin:0 0 0 auto;text-align:right;font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--fg)}
 .drop{position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:28px 16px;text-align:center}
 .drop svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .drop rect{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:4 4}
 #pick{cursor:pointer;transition:background-color .12s;font-weight:500;background:var(--acc);color:#121212;border:0;border-radius:999px;height:32px;padding:0 18px;font-size:14px;line-height:1}
 .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:16px 0}
+/* two columns: the first five readings on the left, the other four on the right. One column on phones */
+@media (min-width:600px){.g2{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);column-gap:40px}}
 output{font:500 20px Inter,system-ui,sans-serif;color:var(--acc)}
 td:nth-child(10){white-space:pre}table{width:100%}td.x{width:1%;padding:2px 4px}td.x button{padding:2px 8px;line-height:1.2}.lg{display:flex;align-items:center;gap:16px;font-size:13px;margin:8px 0}.lg i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}h2{font-size:16px;margin-top:32px}.h{overflow-x:auto}table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis}button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
 .cw{position:relative}
@@ -71,13 +75,24 @@ button.tg{cursor:pointer}button.tg:hover{background:#000000;border-color:color-m
 .toast .tr{display:flex;justify-content:space-between;gap:16px}.toast .tr b{text-align:right;font-variant-numeric:tabular-nums}
 #pclose:hover{background:rgba(255,255,255,.14)}
 p{color:var(--mut);font-size:13px}
-#st{color:#fff;font-size:16px;margin:16px 0 0;display:flex}#bpm{margin-left:auto;padding-left:16px;white-space:nowrap}
+.drop{min-height:112px;margin-bottom:32px}
+#st{color:#fff;font-size:16px;min-width:0}#st:empty{display:none}
+.drop[data-state=busy] :is(#dt,#pick),.drop[data-state=done] :is(#dt,#pick),.drop[data-state=error] #dt{display:none}
+.drop[data-state=error] #st{width:100%}
+.fn{display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:400;line-height:1.4}.fn span{min-width:0;overflow-wrap:anywhere}
+.fn button{flex:none;padding:2px 8px;font-size:12px;line-height:1.2;cursor:pointer}.fn button:hover{border-color:var(--acc)}
+#stick{position:fixed;top:0;left:0;right:0;z-index:40;box-sizing:border-box;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;display:flex;align-items:center;justify-content:center;background:var(--bg);border-bottom:1px solid var(--line);font-size:16px;font-weight:400;color:#fff;transform:translateY(-101%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s}
+#stick.on{transform:none;visibility:visible;transition:transform .2s ease}
+#stick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#stick,#stick.on{transition:none}}
+#st small{display:block;font-size:13px;color:var(--mut);margin-top:4px}
 tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 </style>
+<div id="stick" aria-hidden="true"><span></span></div>
+<header class="hd"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10.768" fill="#6FBE7B" fill-opacity=".933"/><g fill="#fff"><rect x="11" y="17.985" width="6" height="18.03" rx="3"/><rect x="21" y="7.773" width="6" height="32.454" rx="3"/><rect x="31" y="11.182" width="6" height="19.62" rx="3"/></g></svg><span>Audio Labs</span><h1>Professional Audio Analysis</h1></header>
 <main>
-<h1>Stereo &amp; Mid-Side Audio Analyzer</h1>
-<div class="drop"><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="6" style="width:calc(100% - 1px);height:calc(100% - 1px)"/></svg><span>Drag a file to analyze or</span><button id="pick" type="button">Choose file</button><input type="file" id="f" accept="audio/*" hidden></div>
-<p id="st" role="status">Choose a stereo file. It stays on your device.</p>
+<div class="drop"><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="6" style="width:calc(100% - 1px);height:calc(100% - 1px)"/></svg><span id="dt">Drag a file to analyze or</span><button id="pick" type="button">Choose file</button><div id="st" role="status"></div><input type="file" id="f" accept="audio/*" hidden></div>
+<div class="g2">
 <div class="r"><span>Entire track LUFS-I</span><output id="t">–</output></div>
 <div class="r"><span>Mid LUFS-I</span><output id="m">–</output></div>
 <div class="r"><span>Side LUFS-I</span><output id="s">–</output></div>
@@ -87,6 +102,7 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <div class="r"><span>PLR</span><output id="plr">–</output></div>
 <div class="r"><span>LRA</span><output id="lra">–</output></div>
 <div class="r"><span>DC offset</span><output id="dc">–</output></div>
+</div>
 <p>Mid = (L+R)/2, Side = (L−R)/2, each measured as one channel (ITU-R BS.1770 gating).<br>Width = Side energy / (Mid + Side energy): 0% is mono, 100% is Side only.<br>Crest factor = sample peak over RMS. PLR = true peak (4× oversampled) minus track LUFS-I. LRA follows EBU Tech 3342. DC offset is the average sample value of the more offset channel, in dBFS.</p>
 <div class="sh" style="margin:24px 0 8px"><button class="tg" id="sp" type="button" aria-pressed="false">Spectrogram</button></div>
 <div class="cw wv"><canvas id="wv1" role="img" aria-label="Song waveform" style="width:100%;height:90px;display:block;touch-action:pan-y"></canvas><button class="pb" type="button" aria-label="Play" disabled></button><button class="fsb" type="button" aria-label="Open full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
@@ -630,10 +646,30 @@ addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();
  $('f').dispatchEvent(new Event('change',{bubbles:true}))});
 $('pick').addEventListener('click',e=>{e.stopPropagation();$('f').click()});
 document.querySelector('.drop').addEventListener('click',()=>$('f').click());
+// what the drop box shows: idle (prompt), busy, done (file name) or error
+function dropState(state,text){document.querySelector('.drop').dataset.state=state;$('st').textContent=text||'';stickyName()}
+// top bar with the song name: slides in once the name in the drop box has scrolled away,
+// and out again when you scroll back up to the top edge of the box
+function stickyName(){const bar=$('stick'),name=document.querySelector('.fn'),box=document.querySelector('.drop');
+ if(!name||box.dataset.state!=='done'){bar.classList.remove('on');return}
+ if(name.getBoundingClientRect().bottom<=0)bar.classList.add('on');else if(box.getBoundingClientRect().top>=0)bar.classList.remove('on')}
+addEventListener('scroll',stickyName,{passive:true});
+// the file name without its format (.mp3, .wav…) or a tempo such as "128 BPM"
+function songTitle(file){const stem=file.replace(/\.[a-z0-9]{2,5}$/i,'');
+ return stem.replace(/[\s_\-]*[\[(]?\b\d{2,3}(\.\d+)?[\s_\-]*bpm\b[\])]?/i,'').replace(/^[\s_\-]+|[\s_\-]+$/g,'')||stem}
+function showFile(name,notes){dropState('done');
+ const row=document.createElement('div'),label=document.createElement('span'),x=document.createElement('button');row.className='fn';label.textContent=name;
+ x.type='button';x.textContent='×';x.title='Remove '+name;x.setAttribute('aria-label',x.title);x.addEventListener('click',e=>{e.stopPropagation();removeFile()});
+ row.append(label,x);$('st').appendChild(row);$('stick').firstElementChild.textContent=songTitle(name);
+ if(notes){const n=document.createElement('small');n.textContent=notes;$('st').appendChild(n)}
+ stickyName()}
+function clearReadings(){stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;fw=fwBusy=null;ld=null;pl=null}
+// unloads the song; the history table keeps its row
+function removeFile(){job++;loading=false;$('f').value='';$('pname').textContent='';clearReadings();dropState('idle');chart()}
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
- stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;fw=fwBusy=null;ld=null;pl=null;loading=true;$('pname').textContent=file.name;chart();$('st').textContent='Measuring…';
- const fail=msg=>{loading=false;$('st').textContent=$('pname').textContent=msg;chart()};
+ clearReadings();loading=true;$('pname').textContent=file.name;chart();dropState('busy','Measuring…');
+ const fail=msg=>{loading=false;dropState('error',msg);$('pname').textContent=msg;chart()};
  try{
   const buf=await new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());
   await new Promise(r=>setTimeout(r,30));if(id!==job)return;
@@ -655,8 +691,7 @@ $('f').addEventListener('change',async()=>{
    show(k,lufs([x],buf.sampleRate))}
   let bpm=null;try{bpm=detectBpm(l,r,buf.sampleRate)}catch(e){}
   hist.unshift([file.name,...ids.map(i=>$(i).textContent.replace(' LUFS-I',''))]);hist=hist.slice(0,200);draw();
-  const st=$('st');st.textContent=file.name+(save()?'':' (history could not be saved)');
-  if(bpm){const sp=document.createElement('span');sp.id='bpm';sp.textContent=bpm+' BPM';st.appendChild(sp)}
+  showFile(file.name,[bpm&&bpm+' BPM',save()?'':'History could not be saved'].filter(Boolean).join(' · '));
  }catch(e){if(id===job)fail('Could not read this file. Try WAV, MP3 or FLAC.')}
 });
 </script>
