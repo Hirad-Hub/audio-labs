@@ -88,14 +88,16 @@ tr.avg td{font-weight:500;color:var(--fg);border-top:1px solid var(--line)}
 <div class="r"><span>LRA</span><output id="lra">–</output></div>
 <div class="r"><span>DC offset</span><output id="dc">–</output></div>
 <p>Mid = (L+R)/2, Side = (L−R)/2, each measured as one channel (ITU-R BS.1770 gating).<br>Width = Side energy / (Mid + Side energy): 0% is mono, 100% is Side only.<br>Crest factor = sample peak over RMS. PLR = true peak (4× oversampled) minus track LUFS-I. LRA follows EBU Tech 3342. DC offset is the average sample value of the more offset channel, in dBFS.</p>
-<div class="sh"><h2>Stereo width over time</h2><button class="tg" id="sp" type="button" aria-pressed="false">Spectrogram</button></div>
+<div class="sh" style="margin:24px 0 8px"><button class="tg" id="sp" type="button" aria-pressed="false">Spectrogram</button></div>
 <div class="cw wv"><canvas id="wv1" role="img" aria-label="Song waveform" style="width:100%;height:90px;display:block;touch-action:pan-y"></canvas><button class="pb" type="button" aria-label="Play" disabled></button><button class="fsb" type="button" aria-label="Open full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button><span class="tm"></span><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
+<h2>Stereo width over time</h2>
+<div class="lg"><span class="sr" id="lgw"><i style="background:var(--acc)"></i>Width</span><button class="tg" id="bf" type="button" aria-pressed="false">By frequency</button></div>
 <div class="cw ch"><canvas id="cv" role="img" aria-label="Stereo width in percent over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
-<p>Each point is 1 second of audio. Gaps are silence.</p>
+<p id="cvn">Each point is 1 second of audio. Gaps are silence.</p>
 <h2>Mid and Side loudness over time</h2>
-<div class="lg"><span class="sr"><i style="background:var(--acc)"></i>Mid</span><span class="sr"><i style="background:var(--c2)"></i>Side</span><span hidden id="lgd"><i style="background:var(--acc)"></i>Difference (Mid − Side, always positive)</span><button class="tg" id="df" type="button" aria-pressed="false">Difference</button></div>
+<div class="lg"><span class="sr"><i style="background:var(--acc)"></i>Mid</span><span class="sr"><i style="background:var(--c2)"></i>Side</span><span hidden id="lgd"><i style="background:var(--acc)"></i>Difference (Mid − Side, always positive)</span><button class="tg" id="bfl" type="button" aria-pressed="false">By frequency</button><button class="tg" id="df" type="button" style="margin-left:-8px" aria-pressed="false">Difference</button></div>
 <div class="cw ch"><canvas id="cl" role="img" aria-label="Mid and Side loudness in LUFS over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
-<p>Short-term loudness (3 s window) in LUFS, one point per second, starting at 0:03. Gaps are silence.</p>
+<p id="cln">Short-term loudness (3 s window) in LUFS, one point per second, starting at 0:03. Gaps are silence.</p>
 <h2>PLR and LRA over time</h2>
 <div class="lg"><span class="sr"><i style="background:var(--acc)"></i>PLR</span><span class="sr"><i style="background:var(--c2)"></i>LRA</span><span hidden id="lgd2"><i style="background:var(--acc)"></i>Difference (PLR − LRA)</span><button class="tg" id="df2" type="button" aria-pressed="false">Difference</button></div>
 <div class="cw ch"><canvas id="cp" role="img" aria-label="PLR and LRA in LU over the song" style="width:100%;height:220px;display:block;touch-action:pan-y"></canvas><i class="ph"></i><i class="gd"></i><div class="toast"></div></div>
@@ -240,7 +242,7 @@ function phUpdate(){const t=pos();
  lastT=t;
  for(const w of document.querySelectorAll('.cw')){const ml=+(w.dataset.ml||ML),mr=+(w.dataset.mr||MR),pw=w.clientWidth-ml-mr,ph=w.querySelector('.ph');
   const [a,z]=view(w),f=z>a?(t-a)/(z-a):0;
-  ph.style.display=dur&&f>=0&&f<=1?'block':'none';ph.style.transform='translateX('+(ml+pw*f)+'px)';
+  ph.style.display=dur&&f>=0&&f<=1&&!isFreq(w)?'block':'none';ph.style.transform='translateX('+(ml+pw*f)+'px)';
   const tm=w.querySelector('.tm');if(tm)tm.textContent=dur?fmtT(t,1)+' / '+fmtT(dur,0):'';
   const b=w.querySelector('.pb');if(b){b.disabled=!dur;b.innerHTML=P.playing?ICON.pause:ICON.play;b.setAttribute('aria-label',P.playing?'Pause':'Play')}}}
 function tick(){phUpdate();if(P.playing)requestAnimationFrame(tick)}
@@ -435,9 +437,42 @@ function drawFull(){queueMicrotask(placeSel);$('fq').hidden=$('am').hidden=!spec
 function redrawSong(){wave('wv1');if(!$('pop').hidden)drawFull();phUpdate()}
 const charts=[
  {id:'cv',get:()=>[{d:wd,c:'--acc',off:.5,n:'Width'}],lo:()=>0,hi:()=>100,step:25,fmt:v=>v+'%',win:[0,1],unit:'%'},
- {id:'cl',get:()=>diff?[{d:ld&&ld.m.map((v,i)=>v===null||ld.s[i]===null?null:Math.abs(v-ld.s[i])),c:'--acc',off:1,n:'Difference'}]:[{d:ld&&ld.m,c:'--acc',off:1,n:'Mid'},{d:ld&&ld.s,c:'--c2',off:1,n:'Side'}],range:true,step:10,fmt:v=>v+'',win:[-2,1],get unit(){return diff?'dB':'LUFS'},diffOn:()=>diff,zero:true},
+ {id:'cl',get:()=>byFreqL?freqLoud():diff?[{d:ld&&ld.m.map((v,i)=>v===null||ld.s[i]===null?null:Math.abs(v-ld.s[i])),c:'--acc',off:1,n:'Difference'}]:[{d:ld&&ld.m,c:'--acc',off:1,n:'Mid'},{d:ld&&ld.s,c:'--c2',off:1,n:'Side'}],range:true,step:10,fmt:v=>v+'',win:[-2,1],get unit(){return diff?'dB':'LUFS'},diffOn:()=>diff,zero:true},
  {id:'cp',get:()=>pdiff?[{d:pl&&pl.p.map((v,i)=>v===null||pl.l[i]===null?null:v-pl.l[i]),c:'--acc',off:1,n:'Difference'}]:[{d:pl&&pl.p,c:'--acc',off:1,n:'PLR'},{d:pl&&pl.l,c:'--c2',off:1,n:'LRA'}],range:true,step:10,fmt:v=>v+'',win:[-1e9,1],unit:'LU',diffOn:()=>pdiff}];
 let diff=false,pdiff=false,pl=null;
+// stereo width per frequency band over the whole song: Side energy / (Mid + Side energy), 1/6-octave bands
+let byFreq=false,byFreqL=false,fw=null,fwBusy=null;
+function freqLoud(){if(!fw)return [];return diff?[{d:fw.map(b=>b.m===null||b.s===null?null:Math.abs(b.m-b.s)),c:'--acc',n:'Difference'}]:[{d:fw.map(b=>b.m),c:'--acc',n:'Mid'},{d:fw.map(b=>b.s),c:'--c2',n:'Side'}]}
+// power response of the K-weighting filter at each FFT bin
+function kResponse(fs){const N=SGN,imp=new Float32Array(N);imp[0]=1;const h=kweight(imp,fs),re=Float64Array.from(h),im=new Float64Array(N);FFT(re,im);return re.slice(0,N/2+1).map((v,k)=>v*v+im[k]*im[k])}
+async function computeFw(){const l=P.l,r=P.r,fs=P.buf.sampleRate;if(fwBusy===l)return;fwBusy=l;
+ const N=SGN,re=new Float64Array(N),im=new Float64Array(N),ll=new Float64Array(N/2+1),rr=new Float64Array(N/2+1),lr=new Float64Array(N/2+1);FFT=FFT||makeFFT(N);let last=performance.now();
+ for(let st=-N/2;st<l.length;st+=N/2){for(let i=0;i<N;i++){const k=st+i,in_=k>=0&&k<l.length;re[i]=in_?l[k]*HANN[i]:0;im[i]=in_?r[k]*HANN[i]:0}FFT(re,im);
+  for(let k=1;k<N/2;k++){const n=N-k,a=(re[k]+re[n])/2,b=(im[k]-im[n])/2,c=(im[k]+im[n])/2,d=(re[n]-re[k])/2;ll[k]+=a*a+b*b;rr[k]+=c*c+d*d;lr[k]+=a*c+b*d}
+  if(performance.now()-last>40){await new Promise(f=>setTimeout(f));if(P.l!==l)return;last=performance.now()}}
+ let top=0;const bands=[];
+ for(let i=0;;i++){const f=20*Math.pow(2,i/6);if(f>20000*1.01||f>=fs/2)break;
+  let lo=Math.ceil(f*Math.pow(2,-1/12)*N/fs),hi=Math.floor(f*Math.pow(2,1/12)*N/fs);if(hi<lo)lo=hi=Math.round(f*N/fs);
+  let a=0,b=0,c=0;for(let k=lo;k<=Math.min(hi,N/2-1);k++){a+=ll[k];b+=rr[k];c+=lr[k]}
+  const e=(a+b)/(hi-lo+1);top=Math.max(top,e);bands.push({f,e,w:a+b?Math.max(0,Math.min(100,50*(a+b-2*c)/(a+b))):null})}
+ const K=kResponse(fs),lufsOf=p=>{const v=-0.691+10*Math.log10(2*p/(N*.75*l.length));return v>-100?v:null};
+ for(const x of bands){const lo=x.f*Math.pow(2,-1/12)*N/fs,hi=x.f*Math.pow(2,1/12)*N/fs;let m=0,q=0;
+  for(let k=Math.max(1,Math.round(lo));k<=Math.min(N/2-1,Math.round(hi));k++){const part=Math.max(0,Math.min(hi,k+.5)-Math.max(lo,k-.5))*K[k];m+=part*(ll[k]+rr[k]+2*lr[k])/4;q+=part*Math.max(0,ll[k]+rr[k]-2*lr[k])/4}
+  x.m=lufsOf(m);x.s=lufsOf(q)}
+ // for width, bands more than 80 dB under the loudest are treated as silent
+ fw=bands.map(x=>({f:x.f,w:x.e>top*1e-8?x.w:null,m:x.m,s:x.s}));if(byFreq||byFreqL)chart()}
+const FW=[20,20000],fwX=(f,x,w)=>x+w*Math.log(f/FW[0])/Math.log(FW[1]/FW[0]);
+function plotFreq(g,col,W,H,ml,mr,mt,mb,lines,Y){const pw=W-ml-mr,ph=H-mt-mb;
+ g.textAlign='center';g.textBaseline='top';
+ let right=-99;for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){const x=fwX(f,ml,pw),t=f>=1000?f/1000+' kHz':f+' Hz',half=g.measureText(t).width/2,at=Math.min(W-half,Math.max(half,x));
+  if(at-half<right+6)continue;right=at+half;g.fillText(t,at,H-mb+6)}
+ if(!fw){if(P.l&&!loading){g.fillText('Computing…',ml+pw/2,mt+ph/2);computeFw()}return}
+ g.lineWidth=1.5;g.lineJoin='round';g.save();g.beginPath();g.rect(ml,mt-1,pw,ph+2);g.clip();
+ for(const x of lines){g.strokeStyle=col(x.c);g.beginPath();let open=false;
+  x.d.forEach((v,i)=>{if(v===null){open=false;return}const px=fwX(fw[i].f,ml,pw);if(open)g.lineTo(px,Y(v));else g.moveTo(px,Y(v));open=true});g.stroke()}
+ g.restore()}
+const freqChart=id=>id==='cv'?byFreq:id==='cl'&&byFreqL;
+const isFreq=w=>freqChart(w.querySelector('canvas').id);
 function plot(o){const c=$(o.id),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
  c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
@@ -452,6 +487,7 @@ function plot(o){const c=$(o.id),dpr=window.devicePixelRatio||1,W=c.clientWidth,
  g.textAlign='right';g.textBaseline='middle';
  const stp=o.range?((hi-lo)<=20?5:10):o.step;
  for(let v=lo;v<=hi;v+=stp){g.globalAlpha=.8;g.beginPath();g.moveTo(ml,Math.round(Y(v))+.5);g.lineTo(W-mr,Math.round(Y(v))+.5);g.stroke();g.globalAlpha=1;g.fillText(o.fmt(v),ml-6,Y(v))}
+ if(freqChart(o.id)){plotFreq(g,col,W,H,ml,mr,mt,mb,o.id==='cl'?ser:fw?[{d:fw.map(b=>b.w),c:'--acc'}]:[],Y);return}
  if(!ser.length||!dur)return;
  const X=(i,off)=>ml+pw*(i+off)/dur;
  g.textAlign='center';g.textBaseline='top';
@@ -485,7 +521,12 @@ for(const w of document.querySelectorAll('.cw')){
  const show=(px,py)=>{const G=gm();if(!dur||px<G.ml||px>c.clientWidth-G.mr||py<G.mt||py>c.clientHeight-G.mb){hide();return}
   const t=timeAt(px),pw=c.clientWidth-G.ml-G.mr;let gx=px,l1,l2;tp.textContent='';
   const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
-  if(def){const ser=def.get().filter(x=>x.d&&x.d.length),n=ser.length?ser[0].d.length:0;if(!n){hide();return}
+  if(isFreq(w)){if(!fw){hide();return}
+   const want=FW[0]*Math.pow(FW[1]/FW[0],(px-G.ml)/pw),b=fw.reduce((m,x)=>Math.abs(Math.log(x.f/want))<Math.abs(Math.log(m.f/want))?x:m);gx=fwX(b.f,G.ml,pw);
+   tRow(tp,'Frequency',b.f>=1000?(b.f/1000).toFixed(2)+' kHz':hzText(b.f));
+   const val=(n,v,u)=>tRow(tp,n,v===null||v===undefined?'silent':v.toFixed(1)+' '+u);
+   if(c.id==='cv')val('Width',b.w,'%');else{const i=fw.indexOf(b);def.get().forEach(x=>val(x.n,x.d[i],def.unit))}}
+  else if(def){const ser=def.get().filter(x=>x.d&&x.d.length),n=ser.length?ser[0].d.length:0;if(!n){hide();return}
    const i=Math.max(0,Math.min(n-1,Math.round(t-ser[0].off)));gx=G.ml+pw*(i+ser[0].off)/dur;
    const a=Math.max(0,i+def.win[0]),e=Math.min(dur,i+def.win[1]);
    tp.appendChild(el('div',fmtT(a,0)+'–'+fmtT(e,0)));
@@ -511,6 +552,7 @@ for(const w of document.querySelectorAll('.cw')){
  w.addEventListener('wheel',e=>{hide();zoomWheel(e,w,c,gm())},{passive:false});
  w.addEventListener('pointerleave',()=>{if(!drag)hide()});
  w.addEventListener('pointerdown',e=>{if(!dur||e.button>0||e.target.closest('.pb,.fsb,#fq'))return;const [px,py]=local(e),G=gm();
+  if(isFreq(w))return;
   if(full){if(px<G.ml||px>c.clientWidth-G.mr||py<G.mt||py>c.clientHeight-G.mb)return;clearSel();downX=px}
   drag=true;try{w.setPointerCapture(e.pointerId)}catch(x){}if(!full)userSeek(timeAt(px))});
  w.addEventListener('pointerup',e=>{if(drag&&full){if(sel&&sel.dragging){sel.dragging=false;if(sel.b-sel.a>.01)selDirty();else clearSel()}else userSeek(timeAt(local(e)[0]))}drag=false});
@@ -534,6 +576,13 @@ for(const [id,isLo] of [['amlo',true],['amhi',false]]){const k=$(id);let grab=0;
  k.addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10,Home:-120,End:120}[e.key];if(!d)return;e.preventDefault();moveAmp(isLo,(isLo?aLo:aHi)+d)})}
 syncAmp();
 $('gate').addEventListener('change',updateGate);
+const loudNote=$('cln').textContent;
+$('bfl').addEventListener('click',()=>{byFreqL=!byFreqL;$('bfl').setAttribute('aria-pressed',byFreqL);
+ $('cl').setAttribute('aria-label',byFreqL?'Mid and Side loudness in LUFS by frequency':'Mid and Side loudness in LUFS over the song');
+ $('cln').textContent=byFreqL?'Whole song average per 1/6-octave band from 20 Hz to 20 kHz, K-weighted, in LUFS (not gated). Gaps are silence.':loudNote;chart()});
+$('bf').addEventListener('click',()=>{byFreq=!byFreq;$('bf').setAttribute('aria-pressed',byFreq);$('lgw').style.visibility=byFreq?'hidden':'';
+ $('cv').setAttribute('aria-label',byFreq?'Stereo width in percent by frequency':'Stereo width in percent over the song');
+ $('cvn').textContent=byFreq?'Whole song, in 1/6-octave bands from 20 Hz to 20 kHz. Gaps are silence.':'Each point is 1 second of audio. Gaps are silence.';chart()});
 for(const [id,isLo] of [['fqlov',true],['fqhiv',false]]){const f=$(id);
  f.addEventListener('focus',()=>f.select());f.addEventListener('pointerup',e=>e.preventDefault());
  f.addEventListener('change',()=>{const m=f.value.trim().replace(',','.').match(/^(\d*\.?\d+)\s*(k)?(hz)?$/i);
@@ -583,7 +632,7 @@ $('pick').addEventListener('click',e=>{e.stopPropagation();$('f').click()});
 document.querySelector('.drop').addEventListener('click',()=>$('f').click());
 $('f').addEventListener('change',async()=>{
  const file=$('f').files[0];if(!file)return;const id=++job;
- stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;ld=null;pl=null;loading=true;$('pname').textContent=file.name;chart();$('st').textContent='Measuring…';
+ stopPlayer();for(const i of ids)$(i).textContent='–';wd=null;fw=fwBusy=null;ld=null;pl=null;loading=true;$('pname').textContent=file.name;chart();$('st').textContent='Measuring…';
  const fail=msg=>{loading=false;$('st').textContent=$('pname').textContent=msg;chart()};
  try{
   const buf=await new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());
